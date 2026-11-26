@@ -1,0 +1,65 @@
+{
+  "banking_requirements": {
+    "total_expected_defects": 4,
+    "defects": [
+      {
+        "defect_type": "CONTRADICTION",
+        "requirement_id": "Ф-3 / Ф-4",
+        "severity": "CRITICAL",
+        "evidence": "максимум один push за календарный месяц",
+        "description": "Конфликт между Ф-3 (максимум один push в месяц) и Ф-4 (push при каждом изменении порога)"
+      },
+      {
+        "defect_type": "REST_METHOD",
+        "requirement_id": "API-SPEC",
+        "severity": "CRITICAL",
+        "evidence": "GET /alerts/saveLimit",
+        "description": "Использование небезопасного GET для изменения состояния /alerts/saveLimit"
+      },
+      {
+        "defect_type": "REST_STATUS",
+        "requirement_id": "HTTP-200",
+        "severity": "MAJOR",
+        "evidence": "Ответ 200: {\"result\":\"ERROR\"",
+        "description": "Возврат HTTP 200 при ошибке бизнес-валидации ERROR"
+      },
+      {
+        "defect_type": "INCOMPLETE",
+        "requirement_id": "Ф-2",
+        "severity": "CRITICAL",
+        "evidence": "Возврат уменьшает расходы месяца исходной покупки",
+        "description": "Неопределенность поведения возврата за прошлый месяц"
+      }
+    ]
+  },
+  "ecommerce_requirements": {
+    "total_expected_defects": 3,
+    "defects": [
+      {
+        "defect_type": "UNVERIFIABLE",
+        "requirement_id": "REQ-003",
+        "severity": "MAJOR",
+        "evidence": "очень быстрой и удобной",
+        "description": "Неизмеримые субъективные слова 'очень быстрой и удобной'"
+      },
+      {
+        "defect_type": "REST_METHOD",
+        "requirement_id": "REQ-004",
+        "severity": "CRITICAL",
+        "evidence": "GET /api/cart/apply-coupon",
+        "description": "Использование GET для сохранения промокода в базу"
+      },
+      {
+        "defect_type": "INCOMPLETE",
+        "requirement_id": "REQ-005",
+        "severity": "MAJOR",
+        "evidence": "TBD тестировщиками",
+        "description": "Заглушка TBD тестировщиками вместо формализованных требований"
+      }
+    ]
+  },
+  "clean_requirements": {
+    "total_expected_defects": 0,
+    "defects": []
+  }
+}

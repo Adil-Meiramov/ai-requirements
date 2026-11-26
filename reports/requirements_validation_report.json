@@ -1,0 +1,938 @@
+{
+  "passport": {
+    "document_name": "requirements.md",
+    "run_date": "2026-11-26 23:56:13",
+    "agent_version": "SpecGuard AI v2.2-langgraph",
+    "git_commit_hash": "d0928a05",
+    "primary_model": "GEMINI:gemini-2.5-flash",
+    "secondary_model": "GEMINI:gemini-1.5-pro",
+    "consensus_mode": "LangGraph Parallel Fan-Out/Fan-In StateGraph"
+  },
+  "registry": [
+    {
+      "id": "REQ-001",
+      "original_id": null,
+      "section": "Дизайн процесса UI",
+      "text": "Карты → Расходы → Уведомления. На экране видны переключатель, поле «Порог, ₸», сумма за месяц и кнопка «Сохранить». При ошибке ввода сообщение появляется под полем.",
+      "summary": "[Дизайн процесса UI] Карты → Расходы → Уведомления. На экране видны переключатель, поле «Порог, ₸», с...",
+      "req_type": "process"
+    },
+    {
+      "id": "REQ-002",
+      "original_id": null,
+      "section": "BPMN схема процесса",
+      "text": "Проведение покупки → пересчёт расходов → проверка порога → при достижении отправка push → завершение.",
+      "summary": "[BPMN схема процесса] Проведение покупки → пересчёт расходов → проверка порога → при достижении отправ...",
+      "req_type": "process"
+    },
+    {
+      "id": "REQ-003",
+      "original_id": "Ф-1",
+      "section": "Функциональные требования",
+      "text": "Держатель активной карты KZT задаёт целый порог от 1 000 до 1 000 000 ₸ включительно. По умолчанию уведомление выключено.",
+      "summary": "Держатель активной карты KZT задаёт целый порог от 1 000 до 1 000 000 ₸ включительно. По умолчанию у...",
+      "req_type": "functional"
+    },
+    {
+      "id": "REQ-004",
+      "original_id": "Ф-2",
+      "section": "Функциональные требования",
+      "text": "Месяц определяется по дате совершения покупки в Алматы. В расходы входят проведённые покупки. Возврат уменьшает расходы месяца исходной покупки. Переводы и снятие наличных исключаются.",
+      "summary": "Месяц определяется по дате совершения покупки в Алматы. В расходы входят проведённые покупки. Возвра...",
+      "req_type": "functional"
+    },
+    {
+      "id": "REQ-005",
+      "original_id": "Ф-3",
+      "section": "Функциональные требования",
+      "text": "Когда расходы переходят от суммы ниже порога к сумме, равной порогу или выше, клиент получает push. На карту приходится максимум один такой push за календарный месяц.",
+      "summary": "Когда расходы переходят от суммы ниже порога к сумме, равной порогу или выше, клиент получает push. ...",
+      "req_type": "functional"
+    },
+    {
+      "id": "REQ-006",
+      "original_id": "Ф-4",
+      "section": "Функциональные требования",
+      "text": "При изменении порога накопленная сумма сохраняется. Если она ниже нового порога, следующее достижение вызывает push независимо от истории предыдущей настройки.",
+      "summary": "При изменении порога накопленная сумма сохраняется. Если она ниже нового порога, следующее достижени...",
+      "req_type": "functional"
+    },
+    {
+      "id": "REQ-007",
+      "original_id": null,
+      "section": "Sequence Diagram",
+      "text": "Процессинг → сервис расходов: проведена покупка. Сервис расходов → настройки: получить порог карты. Сервис расходов → push: передать последние четыре цифры карты и сумму при достижении порога.",
+      "summary": "[Sequence Diagram] Процессинг → сервис расходов: проведена покупка. Сервис расходов → настройки: по...",
+      "req_type": "process"
+    },
+    {
+      "id": "REQ-008",
+      "original_id": "НФТ",
+      "section": "Нефункциональные требования",
+      "text": "Сервис передаёт push на отправку в течение минуты после получения события.",
+      "summary": "[Нефункциональные требования] Сервис передаёт push на отправку в течение минуты после получения события....",
+      "req_type": "non_functional"
+    },
+    {
+      "id": "REQ-009",
+      "original_id": "DATA",
+      "section": "Требования к данным",
+      "text": "Хранить идентификатор карты, месяц, идентификатор операции, сумму покупки в тиынах, признак отправки и порог в тенге.",
+      "summary": "[Требования к данным] Хранить идентификатор карты, месяц, идентификатор операции, сумму покупки в тиын...",
+      "req_type": "data_model"
+    },
+    {
+      "id": "REQ-010",
+      "original_id": null,
+      "section": "Требования к интеграции",
+      "text": "Приложение читает и сохраняет настройки через дочерний документ «Уведомление о расходах по карте — REST API». Повторная доставка одного события процессинга сохраняет исходный итог.",
+      "summary": "[Требования к интеграции] Приложение читает и сохраняет настройки через дочерний документ «Уведомление о р...",
+      "req_type": "process"
+    },
+    {
+      "id": "REQ-011",
+      "original_id": "API-SPEC",
+      "section": "Общие параметры",
+      "text": "| **REST type** | GET |\n| **Authorization** | Bearer, сессия владельца карты |\n| **Controller** | AlertsController |\n| **URL type** | Dev / Prod |\n| **Request URL** | Dev: `/alerts/saveLimit` . Prod: — |\n| **CURL** | `curl -G \"$BASE/alerts/saveLimit\" -H \"Authorization: Bearer $TOKEN\" --data 'cardId=demo-42&amount=50000&enabled=1'` |\n| **Swagger** | — |\n| **Gitlab project** | Учебный контур |\n| **Framework** | Учебный контур |\n| **Author** | Школа тестирования |\n| **Developer** | Команда практикума |",
+      "summary": "Спецификация API: | **REST type** | GET |",
+      "req_type": "api_contract"
+    },
+    {
+      "id": "REQ-012",
+      "original_id": "API-LOGIC-1",
+      "section": "Логика работы метода",
+      "text": "Проверить пользовательскую сессию.",
+      "summary": "Логика API: Проверить пользовательскую сессию.",
+      "req_type": "api_contract"
+    },
+    {
+      "id": "REQ-013",
+      "original_id": "API-LOGIC-2",
+      "section": "Логика работы метода",
+      "text": "Проверить принадлежность карты клиенту.",
+      "summary": "Логика API: Проверить принадлежность карты клиенту.",
+      "req_type": "api_contract"
+    },
+    {
+      "id": "REQ-014",
+      "original_id": "API-LOGIC-3",
+      "section": "Логика работы метода",
+      "text": "Проверить сумму и переключатель.",
+      "summary": "Логика API: Проверить сумму и переключатель.",
+      "req_type": "api_contract"
+    },
+    {
+      "id": "REQ-015",
+      "original_id": "API-LOGIC-4",
+      "section": "Логика работы метода",
+      "text": "Заменить настройку и вернуть результат сохранения.",
+      "summary": "Логика API: Заменить настройку и вернуть результат сохранения.",
+      "req_type": "api_contract"
+    },
+    {
+      "id": "REQ-016",
+      "original_id": "API-LOGIC-5",
+      "section": "Логика работы метода",
+      "text": "При отклонении суммы вернуть прежнее состояние и результат ERROR.",
+      "summary": "Логика API: При отклонении суммы вернуть прежнее состояние и результат ERROR.",
+      "req_type": "api_contract"
+    },
+    {
+      "id": "REQ-017",
+      "original_id": "HTTP-200",
+      "section": "Статусы",
+      "text": "**200.** Ответ в случае успешного выполнения метода.",
+      "summary": "HTTP Статус 200: Ответ в случае успешного выполнения метода.",
+      "req_type": "api_contract"
+    },
+    {
+      "id": "REQ-018",
+      "original_id": "HTTP-400",
+      "section": "Статусы",
+      "text": "**400.** Ответ в случае, если параметры запроса заполнены неверно.",
+      "summary": "HTTP Статус 400: Ответ в случае, если параметры запроса заполнены неверно.",
+      "req_type": "api_contract"
+    }
+  ],
+  "item_results": [
+    {
+      "requirement_id": "REQ-001",
+      "original_id": null,
+      "summary": "[Дизайн процесса UI] Карты → Расходы → Уведомления. На экране видны переключатель, поле «Порог, ₸», с...",
+      "status": "PASS",
+      "overall_score": 10.0,
+      "criteria": [
+        {
+          "criterion": "Unambiguous",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Однозначность формулировки и отсутствие субъективных толкований: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        },
+        {
+          "criterion": "Verifiable",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Проверяемость требования и наличие измеримых критериев приемки: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        },
+        {
+          "criterion": "Complete",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Полнота спецификации условий, входных/выходных данных и реакций на сбои: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        },
+        {
+          "criterion": "Feasible",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Реализуемость требования и соответствие доменным стандартам: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        }
+      ],
+      "defects": [],
+      "bdd_scenarios": []
+    },
+    {
+      "requirement_id": "REQ-002",
+      "original_id": null,
+      "summary": "[BPMN схема процесса] Проведение покупки → пересчёт расходов → проверка порога → при достижении отправ...",
+      "status": "PASS",
+      "overall_score": 10.0,
+      "criteria": [
+        {
+          "criterion": "Unambiguous",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Однозначность формулировки и отсутствие субъективных толкований: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        },
+        {
+          "criterion": "Verifiable",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Проверяемость требования и наличие измеримых критериев приемки: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        },
+        {
+          "criterion": "Complete",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Полнота спецификации условий, входных/выходных данных и реакций на сбои: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        },
+        {
+          "criterion": "Feasible",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Реализуемость требования и соответствие доменным стандартам: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        }
+      ],
+      "defects": [],
+      "bdd_scenarios": []
+    },
+    {
+      "requirement_id": "REQ-003",
+      "original_id": "Ф-1",
+      "summary": "Держатель активной карты KZT задаёт целый порог от 1 000 до 1 000 000 ₸ включительно. По умолчанию у...",
+      "status": "PASS",
+      "overall_score": 10.0,
+      "criteria": [
+        {
+          "criterion": "Unambiguous",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Однозначность формулировки и отсутствие субъективных толкований: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        },
+        {
+          "criterion": "Verifiable",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Проверяемость требования и наличие измеримых критериев приемки: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        },
+        {
+          "criterion": "Complete",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Полнота спецификации условий, входных/выходных данных и реакций на сбои: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        },
+        {
+          "criterion": "Feasible",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Реализуемость требования и соответствие доменным стандартам: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        }
+      ],
+      "defects": [],
+      "bdd_scenarios": []
+    },
+    {
+      "requirement_id": "REQ-004",
+      "original_id": "Ф-2",
+      "summary": "Месяц определяется по дате совершения покупки в Алматы. В расходы входят проведённые покупки. Возвра...",
+      "status": "PASS",
+      "overall_score": 10.0,
+      "criteria": [
+        {
+          "criterion": "Unambiguous",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Однозначность формулировки и отсутствие субъективных толкований: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        },
+        {
+          "criterion": "Verifiable",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Проверяемость требования и наличие измеримых критериев приемки: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        },
+        {
+          "criterion": "Complete",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Полнота спецификации условий, входных/выходных данных и реакций на сбои: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        },
+        {
+          "criterion": "Feasible",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Реализуемость требования и соответствие доменным стандартам: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        }
+      ],
+      "defects": [],
+      "bdd_scenarios": []
+    },
+    {
+      "requirement_id": "REQ-005",
+      "original_id": "Ф-3",
+      "summary": "Когда расходы переходят от суммы ниже порога к сумме, равной порогу или выше, клиент получает push. ...",
+      "status": "PASS",
+      "overall_score": 10.0,
+      "criteria": [
+        {
+          "criterion": "Unambiguous",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Однозначность формулировки и отсутствие субъективных толкований: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        },
+        {
+          "criterion": "Verifiable",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Проверяемость требования и наличие измеримых критериев приемки: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        },
+        {
+          "criterion": "Complete",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Полнота спецификации условий, входных/выходных данных и реакций на сбои: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        },
+        {
+          "criterion": "Feasible",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Реализуемость требования и соответствие доменным стандартам: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        }
+      ],
+      "defects": [],
+      "bdd_scenarios": []
+    },
+    {
+      "requirement_id": "REQ-006",
+      "original_id": "Ф-4",
+      "summary": "При изменении порога накопленная сумма сохраняется. Если она ниже нового порога, следующее достижени...",
+      "status": "PASS",
+      "overall_score": 10.0,
+      "criteria": [
+        {
+          "criterion": "Unambiguous",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Однозначность формулировки и отсутствие субъективных толкований: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        },
+        {
+          "criterion": "Verifiable",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Проверяемость требования и наличие измеримых критериев приемки: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        },
+        {
+          "criterion": "Complete",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Полнота спецификации условий, входных/выходных данных и реакций на сбои: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        },
+        {
+          "criterion": "Feasible",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Реализуемость требования и соответствие доменным стандартам: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        }
+      ],
+      "defects": [],
+      "bdd_scenarios": []
+    },
+    {
+      "requirement_id": "REQ-007",
+      "original_id": null,
+      "summary": "[Sequence Diagram] Процессинг → сервис расходов: проведена покупка. Сервис расходов → настройки: по...",
+      "status": "PASS",
+      "overall_score": 10.0,
+      "criteria": [
+        {
+          "criterion": "Unambiguous",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Однозначность формулировки и отсутствие субъективных толкований: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        },
+        {
+          "criterion": "Verifiable",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Проверяемость требования и наличие измеримых критериев приемки: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        },
+        {
+          "criterion": "Complete",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Полнота спецификации условий, входных/выходных данных и реакций на сбои: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        },
+        {
+          "criterion": "Feasible",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Реализуемость требования и соответствие доменным стандартам: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        }
+      ],
+      "defects": [],
+      "bdd_scenarios": []
+    },
+    {
+      "requirement_id": "REQ-008",
+      "original_id": "НФТ",
+      "summary": "[Нефункциональные требования] Сервис передаёт push на отправку в течение минуты после получения события....",
+      "status": "PASS",
+      "overall_score": 10.0,
+      "criteria": [
+        {
+          "criterion": "Unambiguous",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Однозначность формулировки и отсутствие субъективных толкований: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        },
+        {
+          "criterion": "Verifiable",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Проверяемость требования и наличие измеримых критериев приемки: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        },
+        {
+          "criterion": "Complete",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Полнота спецификации условий, входных/выходных данных и реакций на сбои: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        },
+        {
+          "criterion": "Feasible",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Реализуемость требования и соответствие доменным стандартам: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        }
+      ],
+      "defects": [],
+      "bdd_scenarios": []
+    },
+    {
+      "requirement_id": "REQ-009",
+      "original_id": "DATA",
+      "summary": "[Требования к данным] Хранить идентификатор карты, месяц, идентификатор операции, сумму покупки в тиын...",
+      "status": "PASS",
+      "overall_score": 10.0,
+      "criteria": [
+        {
+          "criterion": "Unambiguous",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Однозначность формулировки и отсутствие субъективных толкований: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        },
+        {
+          "criterion": "Verifiable",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Проверяемость требования и наличие измеримых критериев приемки: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        },
+        {
+          "criterion": "Complete",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Полнота спецификации условий, входных/выходных данных и реакций на сбои: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        },
+        {
+          "criterion": "Feasible",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Реализуемость требования и соответствие доменным стандартам: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        }
+      ],
+      "defects": [],
+      "bdd_scenarios": []
+    },
+    {
+      "requirement_id": "REQ-010",
+      "original_id": null,
+      "summary": "[Требования к интеграции] Приложение читает и сохраняет настройки через дочерний документ «Уведомление о р...",
+      "status": "PASS",
+      "overall_score": 10.0,
+      "criteria": [
+        {
+          "criterion": "Unambiguous",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Однозначность формулировки и отсутствие субъективных толкований: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        },
+        {
+          "criterion": "Verifiable",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Проверяемость требования и наличие измеримых критериев приемки: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        },
+        {
+          "criterion": "Complete",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Полнота спецификации условий, входных/выходных данных и реакций на сбои: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        },
+        {
+          "criterion": "Feasible",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Реализуемость требования и соответствие доменным стандартам: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        }
+      ],
+      "defects": [],
+      "bdd_scenarios": []
+    },
+    {
+      "requirement_id": "REQ-011",
+      "original_id": "API-SPEC",
+      "summary": "Спецификация API: | **REST type** | GET |",
+      "status": "PASS",
+      "overall_score": 10.0,
+      "criteria": [
+        {
+          "criterion": "Unambiguous",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Однозначность формулировки и отсутствие субъективных толкований: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        },
+        {
+          "criterion": "Verifiable",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Проверяемость требования и наличие измеримых критериев приемки: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        },
+        {
+          "criterion": "Complete",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Полнота спецификации условий, входных/выходных данных и реакций на сбои: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        },
+        {
+          "criterion": "Feasible",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Реализуемость требования и соответствие доменным стандартам: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        }
+      ],
+      "defects": [],
+      "bdd_scenarios": []
+    },
+    {
+      "requirement_id": "REQ-012",
+      "original_id": "API-LOGIC-1",
+      "summary": "Логика API: Проверить пользовательскую сессию.",
+      "status": "PASS",
+      "overall_score": 10.0,
+      "criteria": [
+        {
+          "criterion": "Unambiguous",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Однозначность формулировки и отсутствие субъективных толкований: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        },
+        {
+          "criterion": "Verifiable",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Проверяемость требования и наличие измеримых критериев приемки: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        },
+        {
+          "criterion": "Complete",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Полнота спецификации условий, входных/выходных данных и реакций на сбои: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        },
+        {
+          "criterion": "Feasible",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Реализуемость требования и соответствие доменным стандартам: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        }
+      ],
+      "defects": [],
+      "bdd_scenarios": []
+    },
+    {
+      "requirement_id": "REQ-013",
+      "original_id": "API-LOGIC-2",
+      "summary": "Логика API: Проверить принадлежность карты клиенту.",
+      "status": "PASS",
+      "overall_score": 10.0,
+      "criteria": [
+        {
+          "criterion": "Unambiguous",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Однозначность формулировки и отсутствие субъективных толкований: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        },
+        {
+          "criterion": "Verifiable",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Проверяемость требования и наличие измеримых критериев приемки: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        },
+        {
+          "criterion": "Complete",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Полнота спецификации условий, входных/выходных данных и реакций на сбои: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        },
+        {
+          "criterion": "Feasible",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Реализуемость требования и соответствие доменным стандартам: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        }
+      ],
+      "defects": [],
+      "bdd_scenarios": []
+    },
+    {
+      "requirement_id": "REQ-014",
+      "original_id": "API-LOGIC-3",
+      "summary": "Логика API: Проверить сумму и переключатель.",
+      "status": "PASS",
+      "overall_score": 10.0,
+      "criteria": [
+        {
+          "criterion": "Unambiguous",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Однозначность формулировки и отсутствие субъективных толкований: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        },
+        {
+          "criterion": "Verifiable",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Проверяемость требования и наличие измеримых критериев приемки: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        },
+        {
+          "criterion": "Complete",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Полнота спецификации условий, входных/выходных данных и реакций на сбои: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        },
+        {
+          "criterion": "Feasible",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Реализуемость требования и соответствие доменным стандартам: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        }
+      ],
+      "defects": [],
+      "bdd_scenarios": []
+    },
+    {
+      "requirement_id": "REQ-015",
+      "original_id": "API-LOGIC-4",
+      "summary": "Логика API: Заменить настройку и вернуть результат сохранения.",
+      "status": "PASS",
+      "overall_score": 10.0,
+      "criteria": [
+        {
+          "criterion": "Unambiguous",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Однозначность формулировки и отсутствие субъективных толкований: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        },
+        {
+          "criterion": "Verifiable",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Проверяемость требования и наличие измеримых критериев приемки: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        },
+        {
+          "criterion": "Complete",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Полнота спецификации условий, входных/выходных данных и реакций на сбои: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        },
+        {
+          "criterion": "Feasible",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Реализуемость требования и соответствие доменным стандартам: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        }
+      ],
+      "defects": [],
+      "bdd_scenarios": []
+    },
+    {
+      "requirement_id": "REQ-016",
+      "original_id": "API-LOGIC-5",
+      "summary": "Логика API: При отклонении суммы вернуть прежнее состояние и результат ERROR.",
+      "status": "PASS",
+      "overall_score": 10.0,
+      "criteria": [
+        {
+          "criterion": "Unambiguous",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Однозначность формулировки и отсутствие субъективных толкований: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        },
+        {
+          "criterion": "Verifiable",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Проверяемость требования и наличие измеримых критериев приемки: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        },
+        {
+          "criterion": "Complete",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Полнота спецификации условий, входных/выходных данных и реакций на сбои: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        },
+        {
+          "criterion": "Feasible",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Реализуемость требования и соответствие доменным стандартам: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        }
+      ],
+      "defects": [],
+      "bdd_scenarios": []
+    },
+    {
+      "requirement_id": "REQ-017",
+      "original_id": "HTTP-200",
+      "summary": "HTTP Статус 200: Ответ в случае успешного выполнения метода.",
+      "status": "PASS",
+      "overall_score": 10.0,
+      "criteria": [
+        {
+          "criterion": "Unambiguous",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Однозначность формулировки и отсутствие субъективных толкований: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        },
+        {
+          "criterion": "Verifiable",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Проверяемость требования и наличие измеримых критериев приемки: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        },
+        {
+          "criterion": "Complete",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Полнота спецификации условий, входных/выходных данных и реакций на сбои: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        },
+        {
+          "criterion": "Feasible",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Реализуемость требования и соответствие доменным стандартам: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        }
+      ],
+      "defects": [],
+      "bdd_scenarios": []
+    },
+    {
+      "requirement_id": "REQ-018",
+      "original_id": "HTTP-400",
+      "summary": "HTTP Статус 400: Ответ в случае, если параметры запроса заполнены неверно.",
+      "status": "PASS",
+      "overall_score": 10.0,
+      "criteria": [
+        {
+          "criterion": "Unambiguous",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Однозначность формулировки и отсутствие субъективных толкований: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        },
+        {
+          "criterion": "Verifiable",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Проверяемость требования и наличие измеримых критериев приемки: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        },
+        {
+          "criterion": "Complete",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Полнота спецификации условий, входных/выходных данных и реакций на сбои: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        },
+        {
+          "criterion": "Feasible",
+          "score": 10,
+          "status": "PASS",
+          "explanation": "Реализуемость требования и соответствие доменным стандартам: замечаний не обнаружено.",
+          "standard_reference": "ISO/IEC/IEEE 29148:2018"
+        }
+      ],
+      "defects": [],
+      "bdd_scenarios": []
+    }
+  ],
+  "contradictions": [],
+  "systemic_defects": [],
+  "unconfirmed_defects": [
+    {
+      "defect_id": "DEF-003",
+      "requirement_id": "REQ-011",
+      "severity": "CRITICAL",
+      "criterion": "REST RFC 9110 (Safe Methods)",
+      "standard_reference": "RFC 9110 Section 9.2.1 (Safe Methods)",
+      "quote": "REST type | GET",
+      "description": "Метод GET используется для изменения состояния ресурса на сервере. Согласно RFC 9110 метод GET обязан быть безопасным (Safe).",
+      "recommendation": "Использовать метод PUT или POST с передачей параметров в теле запроса JSON.",
+      "proposed_fix": "PUT /api/v1/cards/{cardId}/limits",
+      "is_evidence_verified": false,
+      "is_reasoning_verified": false,
+      "status": "UNCONFIRMED"
+    },
+    {
+      "defect_id": "DEF-001",
+      "requirement_id": "REQ-004",
+      "severity": "MAJOR",
+      "criterion": "Complete",
+      "standard_reference": "ISO/IEC/IEEE 29148:2018 п. 5.2.5 (Completeness)",
+      "quote": "Месяц определяется по дате совершения покупки в Алматы. В расходы входят проведё",
+      "description": "Финансовая операция не содержит описания негативных сценариев, обработки сбоев или таймаутов.",
+      "recommendation": "Описать поведение системы при отказе внешней системы, таймауте и процедуру компенсации.",
+      "proposed_fix": null,
+      "is_evidence_verified": true,
+      "is_reasoning_verified": false,
+      "status": "UNVERIFIED"
+    },
+    {
+      "defect_id": "DEF-002",
+      "requirement_id": "REQ-009",
+      "severity": "MAJOR",
+      "criterion": "Banking Data Integrity",
+      "standard_reference": "FinTech Processing Standards",
+      "quote": "сумму покупки в тиынах, признак отправки и порог в тенге",
+      "description": "Смешение размерностей (тиыны и тенге) без явного указания целочисленного сравнения.",
+      "recommendation": "Зафиксировать формулу: (expenses_tiyn >= limit_kzt * 100).",
+      "proposed_fix": "Сравнение строго в тиынах (integer)",
+      "is_evidence_verified": true,
+      "is_reasoning_verified": false,
+      "status": "UNVERIFIED"
+    },
+    {
+      "defect_id": "DEF-004",
+      "requirement_id": "REQ-011",
+      "severity": "CRITICAL",
+      "criterion": "PCI DSS Security",
+      "standard_reference": "PCI DSS v4.0 Requirement 4.2 & OWASP API-4",
+      "quote": "cardId=demo-42&amount=50000&enabled=1",
+      "description": "Передача идентификаторов карты в query-параметрах создает риски утечки через логирование в access-логах веб-серверов.",
+      "recommendation": "Перенести параметры в тело запроса (Request Body) в формате JSON.",
+      "proposed_fix": "Body: {\"amount\": 50000, \"enabled\": true}",
+      "is_evidence_verified": true,
+      "is_reasoning_verified": false,
+      "status": "UNVERIFIED"
+    }
+  ],
+  "summary": {
+    "total_requirements": 18,
+    "passed_requirements": 18,
+    "warning_requirements": 0,
+    "failed_requirements": 0,
+    "total_defects": 4,
+    "confirmed_defects_count": 0,
+    "unconfirmed_defects_count": 4,
+    "critical_defects": 0,
+    "major_defects": 0,
+    "minor_defects": 0,
+    "defect_density": 0.0,
+    "rqi_score": 100.0,
+    "verdict": "INCOMPLETE / ПРОВЕРКА НЕ ЗАВЕРШЕНА",
+    "go_no_go_reasoning": "Проверка выполнена не полностью или один из агентов завершился с ошибкой/без LLM (extraction: PARTIAL, judge: UNVERIFIED). Статус READY заблокирован Quality Gate до успешного выполнения всех обязательных стадий.",
+    "top_priority_fixes": []
+  }
+}

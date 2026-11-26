@@ -1,0 +1,5 @@
+{
+  "name": "Clean ISO Compliant Specification",
+  "domain": "FinTech / Payments",
+  "document_text": "# Спецификация валютного перевода\n\n## Функциональные требования\n* REQ-01: Клиент может перевести сумму от 100 до 500 000 KZT включительно со счета в KZT.\n* REQ-02: Комиссия составляет 0.5% от суммы перевода, но не менее 50 KZT.\n* REQ-03: При остатке на счете меньше суммы перевода плюс комиссия операция отклоняется с кодом INSUFFICIENT_FUNDS.\n\n## REST API\n* Метод: POST /api/v1/transfers\n* Заголовки: Authorization: Bearer, Content-Type: application/json, Idempotency-Key: UUID\n* Тело запроса: {\"sourceAccount\": \"KZ123...\", \"targetAccount\": \"KZ456...\", \"amountTiyn\": 500000}\n* Ответ: HTTP 201 Created при успехе, HTTP 422 Unprocessable Entity при ошибке валидации остатка.\n"
+}
